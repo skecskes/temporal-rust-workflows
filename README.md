@@ -8,6 +8,10 @@ The full 20-minute Go tutorial is here: https://learn.temporal.io/getting_starte
 
 ## Basic instructions
 
+### Prerequisites
+
+Rust 1.92 or later and the Protocol Buffers compiler `protoc` (for example `apt-get install protobuf-compiler`), which the Temporal SDK build needs.
+
 ### Step 0: Clone this Repository
 
 In another terminal instance, clone this repo and run this application.
@@ -32,7 +36,7 @@ Leave it running. You can use the Temporal Web UI at [localhost:8080](localhost:
 ```bash
 cargo run --bin main
 ```
-It will start web-server on localhost:800.
+It will start web-server on localhost:8000.
 
 ### Step 3: Run the Worker
 
