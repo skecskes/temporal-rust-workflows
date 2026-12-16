@@ -9,16 +9,16 @@ edition = "2021"
 anyhow = "1.0.66"
 log = "0.4.17"
 rand = "0.8.5"
-serde = "1.0.147"
+serde = { version = "1", features = ["derive"] }
 simple_logger = "4.0.0"
 actix-web = "4"
-temporal-client = { git = "https://github.com/temporalio/sdk-core" }
-temporal-sdk = { git = "https://github.com/temporalio/sdk-core" }
-temporal-sdk-core = { git = "https://github.com/temporalio/sdk-core" }
-temporal-sdk-core-api = { git = "https://github.com/temporalio/sdk-core" }
-temporal-sdk-core-protos = { git = "https://github.com/temporalio/sdk-core" }
-temporal-sdk-core-test-utils = { git = "https://github.com/temporalio/sdk-core" }
-tokio = "1.21.2"
+temporalio-client = "=1.4.0"
+temporalio-sdk = { version = "=1.4.0", default-features = false }
+temporalio-macros = "=1.4.0"
+temporalio-common = "=1.4.0"
+temporalio-workflow = "=1.4.0"
+futures = "0.3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 actix-cors = "0.6.4"
 derive_more = "0.99.17"
 

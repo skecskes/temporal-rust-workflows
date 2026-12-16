@@ -1,18 +1,15 @@
 use anyhow::{self, bail};
 use money_transfer_project_template_rust::shared::{
-    PaymentDetails, MONEY_TRANSFER_TASK_QUEUE_NAME, NAMESPACE, WORKFLOW_NAME,
+    PaymentDetails, MONEY_TRANSFER_TASK_QUEUE_NAME, NAMESPACE, TEMPORAL_URL, WORKFLOW_NAME,
 };
-use std::sync::Arc;
-use temporal_client::{
-    ClientOptionsBuilder, WfClientExt, WorkflowClientTrait, WorkflowExecutionResult,
-    WorkflowOptions,
+use money_transfer_project_template_rust::workflow::MoneyTransferWorkflow;
+use temporalio_client::{
+    Client, ClientOptions, Connection, ConnectionOptions, Url, WorkflowGetResultOptions,
+    WorkflowStartOptions,
 };
-use temporal_sdk_core::Url;
 mod banking_client;
 use log::{error, info, LevelFilter};
 use simple_logger::SimpleLogger;
-
-use temporal_sdk_core_protos::coresdk::AsJsonPayloadExt;
 
 use actix_web::{
     post,
@@ -67,19 +64,13 @@ pub enum WorkflowResult {
 }
 
 pub async fn start_workflow(input: PaymentDetails) -> Result<WorkflowResult, anyhow::Error> {
-    let client_options = ClientOptionsBuilder::default()
-        .client_name("client_name")
-        .client_version("0.1.0")
-        .target_url(Url::try_from("http://localhost:7233").unwrap())
-        .build()
-        .unwrap();
-
-    let client = Arc::new(
-        client_options
-            .connect(NAMESPACE, None, None)
-            .await
-            .expect("Must connect"),
-    );
+    let connection = Connection::connect(
+        ConnectionOptions::new(Url::try_from(TEMPORAL_URL).unwrap()).build(),
+    )
+    .await
+    .expect("Must connect");
+    let client = Client::new(connection, ClientOptions::new(NAMESPACE).build())
+        .expect("Must create client");
 
     info!(
         "Starting transfer of {} from account {} to account {}",
@@ -88,22 +79,18 @@ pub async fn start_workflow(input: PaymentDetails) -> Result<WorkflowResult, any
 
     let wf_exec_res = client
         .start_workflow(
-            vec![input.as_json_payload().expect("serializes fine")],
-            MONEY_TRANSFER_TASK_QUEUE_NAME.to_string(),
-            WORKFLOW_NAME.to_string(),
-            WORKFLOW_NAME.to_string(),
-            None,
-            WorkflowOptions::default(),
+            MoneyTransferWorkflow::run,
+            input,
+            WorkflowStartOptions::new(MONEY_TRANSFER_TASK_QUEUE_NAME, WORKFLOW_NAME).build(),
         )
         .await;
 
     match wf_exec_res {
-        Ok(wf_res) => {
-            let handle = client.get_untyped_workflow_handle(WORKFLOW_NAME, wf_res.run_id);
-            if let WorkflowExecutionResult::Succeeded(_) = handle
-                .get_workflow_result(Default::default())
+        Ok(handle) => {
+            if handle
+                .get_result(WorkflowGetResultOptions::default())
                 .await
-                .unwrap()
+                .is_ok()
             {
                 info!("Workflow executed sucessfully")
             } else {
